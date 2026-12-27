@@ -15,6 +15,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import md.make.dto.KiroRequest;
 import md.make.service.KiroSpecService;
+import md.make.utility.GeneralUtility;
 
 @RestController
 @RequestMapping("/api/kiro")
@@ -48,11 +49,13 @@ public class KiroSpecController {
     }
 
     private void validateRequest(KiroRequest request) {
-        if (request == null || request.featureSlug() == null || request.title() == null || request.title().isBlank()
-                || request.description() == null || request.description().isBlank()
-                || request.acceptanceCriteria() == null
-                || request.acceptanceCriteria().stream().anyMatch(criteria -> criteria == null || criteria.isBlank())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A slug, title, description, and valid acceptance criteria are required");
+        if (request == null
+                || GeneralUtility.isNullOrBlank(request.featureSlug())
+                || GeneralUtility.isNullOrBlank(request.title())
+                || GeneralUtility.isNullOrBlank(request.description())
+                || GeneralUtility.hasAnyNullOrBlank(request.acceptanceCriteria())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "A slug, title, description, and valid acceptance criteria are required");
         }
     }
 }

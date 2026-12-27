@@ -44,5 +44,4 @@
 - 不得以重新命名、符號連結或其他方式繞過路徑限制。
 
 ## 規則文件
-`md/rules/rules.md` 與 `md/specs/build.md` 是規格及規則文件，不屬於 Kiro 產生的應用程式原始碼變更。
-
+`md/rules/rules.md` 與 `md/specs/KiroSpec.md` 是規格及規則文件，不屬於 Kiro 產生的應用程式原始碼變更。
