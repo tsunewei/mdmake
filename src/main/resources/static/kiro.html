@@ -251,10 +251,10 @@
                 <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
                 </svg>
-                送出給 Kiro 產出規格 (Spec Mode)
+                送出需求至 mdmake 並預覽草稿
               </button>
               <p class="mt-2 text-center text-[11px] text-slate-400">
-                本工作台於前端模擬 Kiro Spec 生成流程，產出文件可直接複製或下載至專案中使用
+                後端會儲存 requirements.md；右側設計與任務內容為本地草稿，可複製或下載
               </p>
             </div>
           </form>
@@ -319,7 +319,7 @@
             </div>
           </div>
 
-          <!-- Tab 2: 模擬 Kiro 規格產出 (Spec Output) -->
+          <!-- Tab 2: 需求儲存結果與本地規格草稿 -->
           <div id="panel-spec" class="tab-panel hidden flex-1 flex flex-col">
             <!-- 空狀態 -->
             <div id="specEmpty" class="flex-1 flex flex-col items-center justify-center p-10 text-center">
@@ -328,9 +328,9 @@
                   <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
                 </svg>
               </div>
-              <h3 class="text-base font-semibold text-slate-800 mb-1.5">尚未產出 Kiro 規格文件</h3>
+              <h3 class="text-base font-semibold text-slate-800 mb-1.5">尚未送出需求</h3>
               <p class="text-xs sm:text-sm text-slate-500 max-w-sm leading-relaxed">
-                填妥左側表單後，點擊「送出給 Kiro 產出規格」按鈕，系統將模擬 Kiro Spec Mode 自動生成 <span class="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">requirements.md</span>、<span class="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">design.md</span> 與可勾選的 <span class="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">tasks.md</span>。
+                填妥左側表單後送出，後端會儲存 <span class="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">requirements.md</span>；右側其他規格內容為可複製或下載的本地草稿，供 Kiro 後續參考。
               </p>
             </div>
 
@@ -342,8 +342,8 @@
                   <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                 </svg>
               </div>
-              <h3 class="text-base font-semibold text-slate-900 mb-1">Kiro Spec Mode 處理中...</h3>
-              <p id="loadingStepText" class="text-xs sm:text-sm text-indigo-600 font-medium">正在解析需求邊界與影響範圍...</p>
+              <h3 class="text-base font-semibold text-slate-900 mb-1">正在儲存需求...</h3>
+              <p id="loadingStepText" class="text-xs sm:text-sm text-indigo-600 font-medium">正在送出表單至 mdmake...</p>
             </div>
 
             <!-- 產出結果 -->
@@ -353,16 +353,16 @@
                   <svg class="w-4 h-4 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                   </svg>
-                  規格生成完畢
+                  需求已儲存；下方為本地草稿
                 </div>
                 <div class="flex items-center gap-2">
                   <button type="button" id="copySpecBtn"
                     class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-emerald-800 bg-white border border-emerald-200 hover:bg-emerald-50 rounded-lg transition">
-                    複製完整規格
+                        複製規格草稿
                   </button>
                   <button type="button" id="downloadSpecBtn"
                     class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition">
-                    下載 Spec .md
+                    下載草稿 .md
                   </button>
                 </div>
               </div>
@@ -377,7 +377,7 @@
             <div class="px-5 py-3 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 bg-white">
               <div class="flex items-center gap-2">
                 <span class="px-2 py-0.5 text-[10px] font-bold bg-amber-100 text-amber-800 rounded font-mono">POST</span>
-                <span class="text-xs font-mono text-slate-600">/api/v1/kiro/specs</span>
+                <span class="text-xs font-mono text-slate-600">/api/kiro/submit</span>
               </div>
               <button type="button" id="copyJsonBtn"
                 class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition">
@@ -386,7 +386,7 @@
             </div>
             <div class="p-5 flex-1 bg-slate-900 text-emerald-300 overflow-auto">
               <p class="text-[11px] font-sans text-slate-400 mb-3">
-                以下為本表單送出至後端 Webhook、n8n、GitHub Actions 或 Kiro CLI 包裝服務的即時 JSON Payload：
+                以下 JSON 會以 POST 送至 mdmake，後端儲存 requirements.md；design.md 與 tasks.md 請再交由 Kiro 產出：
               </p>
               <pre id="jsonPreview" class="font-mono text-xs sm:text-[13px] leading-relaxed whitespace-pre-wrap break-words"></pre>
             </div>
@@ -753,28 +753,30 @@ ${validCriteria.length ? validCriteria.map((c, i) => `${i + 1}. ${c}`).join('\n'
 - 若有潛在的邊界案例或安全性風險，請一併標註於規格中。`;
     }
 
+    function buildFeatureSlug() {
+      return 'api';
+    }
+
+    function buildDescription() {
+      const modulePath = state.module.split(',').map(s => s.trim()).filter(Boolean);
+      const criteria = state.criteria.map(c => c.trim()).filter(Boolean);
+      return [
+        `需求類型：${getTypeLabel(state.type)}`,
+        `優先級：${state.priority}`,
+        `目標模組 / 檔案路徑：${modulePath.join('、') || '未指定'}`,
+        `背景與要解決的問題：\n${state.background.trim()}`,
+        `技術範圍與平台：\n${Array.from(state.scopes).join('、') || '待評估'}`,
+        `非功能性需求：\n${Array.from(state.nfrs).join('、') || '依專案既有規範處理'}`,
+        `驗收條件：\n${criteria.map((criterion, index) => `${index + 1}. ${criterion}`).join('\n') || '待補充'}`
+      ].join('\n\n');
+    }
+
     function buildPayload() {
       return {
-        source: 'kiro-spec-intake-web',
-        timestamp: new Date().toISOString(),
-        mode: 'spec',
-        requirement: {
-          type: state.type,
-          typeLabel: getTypeLabel(state.type),
-          title: state.title.trim(),
-          priority: state.priority,
-          targetModules: state.module.split(',').map(s => s.trim()).filter(Boolean),
-          background: state.background.trim(),
-          scopes: Array.from(state.scopes),
-          nonFunctionalRequirements: Array.from(state.nfrs),
-          acceptanceCriteria: state.criteria.map(c => c.trim()).filter(Boolean)
-        },
-        options: {
-          generateRequirementsMd: true,
-          generateDesignMd: true,
-          generateTasksMd: true,
-          language: 'zh-TW'
-        }
+        featureSlug: buildFeatureSlug(),
+        title: state.title.trim(),
+        description: buildDescription(),
+        acceptanceCriteria: state.criteria.map(c => c.trim()).filter(Boolean)
       };
     }
 
@@ -807,7 +809,7 @@ ${validCriteria.length ? validCriteria.map((c, i) => `${i + 1}. ${c}`).join('\n'
     });
 
     // =========================================================================
-    // 模擬 Kiro Spec 產出
+    // 表單驗證與本地規格草稿產生
     // =========================================================================
     function validateForm() {
       let valid = true;
@@ -831,7 +833,7 @@ ${validCriteria.length ? validCriteria.map((c, i) => `${i + 1}. ${c}`).join('\n'
       return valid;
     }
 
-    function generateSpecOutput() {
+    function generateSpecOutput(serverResult) {
       const title = state.title.trim();
       const modulePath = state.module.trim() || 'src/core/';
       const scopes = Array.from(state.scopes);
@@ -860,7 +862,7 @@ ${validCriteria.length ? validCriteria.map((c, i) => `${i + 1}. ${c}`).join('\n'
       tasks.push({ id: 't7', phase: 'Phase 5', text: '執行完整回歸驗證並整理變更說明 (PR Description)' });
 
       // 儲存純文字 Markdown 供複製/下載
-      state.generatedSpecMd = `# ${title} - Kiro 規格文件
+      state.generatedSpecMd = `# ${title} - Kiro 規格草稿（本地預覽）
 
 > 需求類型：${typeLabel} | 優先級：${state.priority} | 目標路徑：\`${modulePath}\`
 
@@ -893,6 +895,12 @@ ${tasks.map((t, i) => `- [ ] ${i + 1}. [${t.phase}] ${t.text}`).join('\n')}
 
       // 渲染互動式卡片 UI
       el.specContent.innerHTML = `
+        <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200">
+          <h4 class="text-xs font-bold text-emerald-800 mb-2">後端已儲存需求文件</h4>
+          <p class="text-xs text-emerald-900 break-all"><span class="font-semibold">檔案：</span>${escapeHtml(serverResult.path || '')}</p>
+          <p class="text-xs text-emerald-800 mt-2">${escapeHtml(serverResult.nextStep || '請在 Kiro 中依據該 requirements.md 產出 design.md 與 tasks.md。')}</p>
+        </div>
+
         <!-- 1. 摘要卡片 -->
         <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
           <div class="flex items-center justify-between gap-2 mb-2">
@@ -1033,7 +1041,7 @@ ${tasks.map((t, i) => `- [ ] ${i + 1}. [${t.phase}] ${t.text}`).join('\n')}
       updatePreviews();
     });
 
-    el.generateSpecBtn.addEventListener('click', () => {
+    el.generateSpecBtn.addEventListener('click', async () => {
       if (!validateForm()) {
         showToast('請先填寫必填欄位（需求標題與背景描述）', 'error');
         return;
@@ -1043,30 +1051,34 @@ ${tasks.map((t, i) => `- [ ] ${i + 1}. [${t.phase}] ${t.text}`).join('\n')}
       el.specEmpty.classList.add('hidden');
       el.specResult.classList.add('hidden');
       el.specLoading.classList.remove('hidden');
+      el.generateSpecBtn.disabled = true;
+      el.generateSpecBtn.classList.add('opacity-60', 'cursor-not-allowed');
+      el.loadingStepText.textContent = '正在送出表單至 mdmake...';
 
-      const steps = [
-        '正在解析需求邊界與影響範圍...',
-        '正在生成 requirements.md 與 User Story...',
-        '正在拆解 tasks.md 實作階段與邊界案例...'
-      ];
-      let stepIdx = 0;
-      el.loadingStepText.textContent = steps[0];
-
-      const interval = setInterval(() => {
-        stepIdx++;
-        if (stepIdx < steps.length) {
-          el.loadingStepText.textContent = steps[stepIdx];
+      try {
+        const response = await fetch('/api/kiro/submit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(buildPayload())
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          throw new Error(result.detail || result.message || `送出失敗（HTTP ${response.status}）`);
         }
-      }, 350);
 
-      setTimeout(() => {
-        clearInterval(interval);
-        generateSpecOutput();
+        generateSpecOutput(result);
         el.specLoading.classList.add('hidden');
         el.specResult.classList.remove('hidden');
         el.specReadyDot.classList.remove('hidden');
-        showToast('Kiro 規格文件已成功產出！');
-      }, 1150);
+        showToast('需求已送至 mdmake 並儲存');
+      } catch (error) {
+        el.specLoading.classList.add('hidden');
+        el.specEmpty.classList.remove('hidden');
+        showToast(error.message || '無法連線至 mdmake，請稍後再試', 'error');
+      } finally {
+        el.generateSpecBtn.disabled = false;
+        el.generateSpecBtn.classList.remove('opacity-60', 'cursor-not-allowed');
+      }
     });
 
     // 載入範例需求
