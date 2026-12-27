@@ -1,0 +1,1161 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kiro 需求提報與規格生成器 (Kiro Spec Intake)</title>
+  <!-- 載入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 載入 Google Fonts: Inter & Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans TC', 'system-ui', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+          },
+          colors: {
+            kiro: {
+              50: '#f5f3ff',
+              100: '#ede9fe',
+              200: '#ddd6fe',
+              500: '#8b5cf6',
+              600: '#7c3aed',
+              700: '#6d28d9',
+              800: '#5b21b6',
+              900: '#4c1d95',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* 自訂捲軸與微動畫 */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.25s ease-out forwards;
+    }
+    @keyframes pulse-ring {
+      0% { transform: scale(0.95); opacity: 0.7; }
+      50% { transform: scale(1.05); opacity: 1; }
+      100% { transform: scale(0.95); opacity: 0.7; }
+    }
+    .animate-pulse-ring {
+      animation: pulse-ring 1.5s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- 頂部導覽列 -->
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <!-- 品牌與標題 -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center shadow-sm shadow-indigo-200 shrink-0">
+          <!-- Kiro Logo SVG -->
+          <svg class="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 truncate flex items-center gap-2">
+            Kiro Spec Intake
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-kiro-100 text-kiro-700 border border-kiro-200">
+              規格工作台
+            </span>
+          </h1>
+          <p class="text-[11px] sm:text-xs text-slate-500 truncate">
+            點選需求 → 自動組裝 Prompt → 產出 Kiro 規格與任務
+          </p>
+        </div>
+      </div>
+
+      <!-- 右側操作工具列 -->
+      <div class="flex items-center gap-2 shrink-0">
+        <div class="relative">
+          <select id="presetSelect" aria-label="載入範例需求"
+            class="appearance-none bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs sm:text-sm font-medium rounded-lg pl-3 pr-8 py-2 focus:outline-none focus:ring-2 focus:ring-kiro-500 focus:border-kiro-500 transition cursor-pointer">
+            <option value="">✨ 載入範例需求...</option>
+            <option value="auth">會員登入與權限控制</option>
+            <option value="export">後台資料匯出 CSV</option>
+            <option value="bugfix">修復 API 逾時 Bug</option>
+          </select>
+          <svg class="w-4 h-4 text-slate-400 pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+          </svg>
+        </div>
+        <button id="resetBtn" type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-slate-600 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 hover:text-slate-900 transition focus:outline-none focus:ring-2 focus:ring-slate-300">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span class="hidden sm:inline">重設表單</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主工作區 -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- 左側：結構化需求點選表單 (佔 6/12 或 5/12) -->
+      <section class="lg:col-span-6 space-y-5">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-100 bg-slate-50/60 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="w-6 h-6 rounded-md bg-indigo-100 text-indigo-700 text-xs font-bold flex items-center justify-center">1</span>
+              <h2 class="text-sm font-semibold text-slate-900">結構化需求點選表單</h2>
+            </div>
+            <span class="text-xs text-slate-400">即時同步右側預覽</span>
+          </div>
+
+          <form id="intakeForm" class="p-5 space-y-6" novalidate>
+
+            <!-- 1. 需求類型 (單選卡片) -->
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2.5">
+                需求類型 <span class="text-rose-500">*</span>
+              </label>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5" id="reqTypeGroup">
+                <!-- 由 JS 渲染卡片 -->
+              </div>
+            </div>
+
+            <!-- 2. 基本資訊 -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div class="sm:col-span-2">
+                <label for="reqTitle" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                  需求標題 <span class="text-rose-500">*</span>
+                </label>
+                <input type="text" id="reqTitle" placeholder="例如：實作會員雙重驗證 (2FA) 登入流程"
+                  class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-kiro-500 focus:border-kiro-500 transition placeholder:text-slate-400" />
+                <p id="titleError" class="hidden mt-1.5 text-xs text-rose-600 flex items-center gap-1">
+                  <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                  請填寫需求標題
+                </p>
+              </div>
+              <div>
+                <label for="reqPriority" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                  期望優先級
+                </label>
+                <select id="reqPriority"
+                  class="w-full px-3 py-2.5 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-kiro-500 focus:border-kiro-500 transition cursor-pointer">
+                  <option value="P0">P0 - 緊急阻塞</option>
+                  <option value="P1" selected>P1 - 重要高優先</option>
+                  <option value="P2">P2 - 一般排程</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label for="reqModule" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                目標模組 / 檔案路徑 <span class="text-slate-400 font-normal">(選填)</span>
+              </label>
+              <div class="relative">
+                <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-mono text-xs">path:</span>
+                <input type="text" id="reqModule" placeholder="例如：src/auth/, app/api/login/route.ts"
+                  class="w-full pl-14 pr-3.5 py-2.5 text-sm font-mono bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-kiro-500 focus:border-kiro-500 focus:bg-white transition placeholder:text-slate-400" />
+              </div>
+            </div>
+
+            <!-- 3. 技術範圍與平台 (複選 Chips) -->
+            <div>
+              <div class="flex items-center justify-between mb-2.5">
+                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  技術範圍與平台 <span class="text-slate-400 font-normal normal-case">(可複選)</span>
+                </label>
+                <span id="scopeCount" class="text-[11px] font-medium text-kiro-600 bg-kiro-50 px-2 py-0.5 rounded-full">已選 0 項</span>
+              </div>
+              <div class="flex flex-wrap gap-2" id="scopeGroup">
+                <!-- 由 JS 渲染 Chips -->
+              </div>
+            </div>
+
+            <!-- 4. 非功能性需求 (複選開關/標籤) -->
+            <div>
+              <div class="flex items-center justify-between mb-2.5">
+                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  非功能性需求 (NFR) <span class="text-slate-400 font-normal normal-case">(可複選)</span>
+                </label>
+                <span id="nfrCount" class="text-[11px] font-medium text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-full">已選 0 項</span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2" id="nfrGroup">
+                <!-- 由 JS 渲染 -->
+              </div>
+            </div>
+
+            <!-- 5. 背景與目標描述 -->
+            <div>
+              <label for="reqBackground" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                背景與要解決的問題 <span class="text-rose-500">*</span>
+              </label>
+              <textarea id="reqBackground" rows="3" placeholder="簡短說明為什麼需要這個改動、目前遇到的痛點，以及預期達成的效果..."
+                class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-kiro-500 focus:border-kiro-500 transition placeholder:text-slate-400 resize-y"></textarea>
+              <p id="bgError" class="hidden mt-1.5 text-xs text-rose-600 flex items-center gap-1">
+                <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                請簡短描述背景與要解決的問題
+              </p>
+            </div>
+
+            <!-- 6. 動態驗收條件清單 -->
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <label class="block text-xs font-semibold text-slate-700">
+                  驗收條件清單 (Acceptance Criteria)
+                </label>
+                <button type="button" id="addCriteriaBtn"
+                  class="inline-flex items-center gap-1 text-xs font-semibold text-kiro-600 hover:text-kiro-800 px-2 py-1 rounded-lg hover:bg-kiro-50 transition">
+                  <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                  </svg>
+                  新增條件
+                </button>
+              </div>
+              <div id="criteriaList" class="space-y-2">
+                <!-- 由 JS 動態渲染 -->
+              </div>
+            </div>
+
+            <!-- 送出按鈕 -->
+            <div class="pt-2">
+              <button type="button" id="generateSpecBtn"
+                class="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 shadow-md shadow-indigo-200 hover:shadow-lg hover:shadow-indigo-200/80 transition transform active:scale-[0.99] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-kiro-500">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                </svg>
+                送出給 Kiro 產出規格 (Spec Mode)
+              </button>
+              <p class="mt-2 text-center text-[11px] text-slate-400">
+                本工作台於前端模擬 Kiro Spec 生成流程，產出文件可直接複製或下載至專案中使用
+              </p>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- 右側：即時預覽與 Kiro 輸出區 -->
+      <section class="lg:col-span-6 lg:sticky lg:top-22 flex flex-col">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col min-h-[600px]">
+
+          <!-- Tab 切換列 -->
+          <div class="px-3 pt-3 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between gap-2 overflow-x-auto">
+            <div class="flex items-center gap-1" role="tablist">
+              <button type="button" data-tab="prompt" role="tab"
+                class="tab-btn active px-3.5 py-2.5 text-xs sm:text-sm font-semibold rounded-t-xl border border-b-0 transition whitespace-nowrap flex items-center gap-1.5">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+                </svg>
+                Kiro Prompt
+              </button>
+              <button type="button" data-tab="spec" role="tab"
+                class="tab-btn px-3.5 py-2.5 text-xs sm:text-sm font-semibold rounded-t-xl border border-b-0 transition whitespace-nowrap flex items-center gap-1.5">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
+                規格產出 (Spec)
+                <span id="specReadyDot" class="hidden w-2 h-2 rounded-full bg-emerald-500"></span>
+              </button>
+              <button type="button" data-tab="api" role="tab"
+                class="tab-btn px-3.5 py-2.5 text-xs sm:text-sm font-semibold rounded-t-xl border border-b-0 transition whitespace-nowrap flex items-center gap-1.5">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
+                </svg>
+                API Payload
+              </button>
+            </div>
+          </div>
+
+          <!-- Tab 1: 傳送給 Kiro 的 Prompt -->
+          <div id="panel-prompt" class="tab-panel flex-1 flex flex-col">
+            <div class="px-5 py-3 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 bg-white">
+              <span class="text-xs text-slate-500">自動組裝之 Markdown Prompt，可直接貼入 Kiro Chat</span>
+              <div class="flex items-center gap-2">
+                <button type="button" id="copyPromptBtn"
+                  class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition">
+                  <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                  </svg>
+                  一鍵複製
+                </button>
+                <button type="button" id="downloadPromptBtn"
+                  class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition">
+                  <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                  </svg>
+                  下載 .md
+                </button>
+              </div>
+            </div>
+            <div class="p-5 flex-1 bg-slate-900 text-slate-100 overflow-auto">
+              <pre id="promptPreview" class="font-mono text-xs sm:text-[13px] leading-relaxed whitespace-pre-wrap break-words"></pre>
+            </div>
+          </div>
+
+          <!-- Tab 2: 模擬 Kiro 規格產出 (Spec Output) -->
+          <div id="panel-spec" class="tab-panel hidden flex-1 flex flex-col">
+            <!-- 空狀態 -->
+            <div id="specEmpty" class="flex-1 flex flex-col items-center justify-center p-10 text-center">
+              <div class="w-16 h-16 rounded-2xl bg-kiro-50 text-kiro-600 flex items-center justify-center mb-4 border border-kiro-100">
+                <svg class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+                </svg>
+              </div>
+              <h3 class="text-base font-semibold text-slate-800 mb-1.5">尚未產出 Kiro 規格文件</h3>
+              <p class="text-xs sm:text-sm text-slate-500 max-w-sm leading-relaxed">
+                填妥左側表單後，點擊「送出給 Kiro 產出規格」按鈕，系統將模擬 Kiro Spec Mode 自動生成 <span class="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">requirements.md</span>、<span class="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">design.md</span> 與可勾選的 <span class="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">tasks.md</span>。
+              </p>
+            </div>
+
+            <!-- 載入動畫狀態 -->
+            <div id="specLoading" class="hidden flex-1 flex flex-col items-center justify-center p-10 text-center">
+              <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center mb-5 shadow-lg shadow-indigo-200 animate-pulse-ring">
+                <svg class="w-8 h-8 animate-spin" fill="none" viewBox="0 0 24 24">
+                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
+                  <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+              </div>
+              <h3 class="text-base font-semibold text-slate-900 mb-1">Kiro Spec Mode 處理中...</h3>
+              <p id="loadingStepText" class="text-xs sm:text-sm text-indigo-600 font-medium">正在解析需求邊界與影響範圍...</p>
+            </div>
+
+            <!-- 產出結果 -->
+            <div id="specResult" class="hidden flex-1 flex flex-col">
+              <div class="px-5 py-3 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 bg-emerald-50/60">
+                <div class="flex items-center gap-2 text-xs font-semibold text-emerald-700">
+                  <svg class="w-4 h-4 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                  規格生成完畢
+                </div>
+                <div class="flex items-center gap-2">
+                  <button type="button" id="copySpecBtn"
+                    class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-emerald-800 bg-white border border-emerald-200 hover:bg-emerald-50 rounded-lg transition">
+                    複製完整規格
+                  </button>
+                  <button type="button" id="downloadSpecBtn"
+                    class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition">
+                    下載 Spec .md
+                  </button>
+                </div>
+              </div>
+              <div id="specContent" class="p-5 space-y-5 overflow-y-auto max-h-[680px] animate-fade-in">
+                <!-- 由 JS 動態生成結構化卡片 -->
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 3: API 串接設定 (JSON Payload) -->
+          <div id="panel-api" class="tab-panel hidden flex-1 flex flex-col">
+            <div class="px-5 py-3 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 bg-white">
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 text-[10px] font-bold bg-amber-100 text-amber-800 rounded font-mono">POST</span>
+                <span class="text-xs font-mono text-slate-600">/api/v1/kiro/specs</span>
+              </div>
+              <button type="button" id="copyJsonBtn"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition">
+                複製 JSON
+              </button>
+            </div>
+            <div class="p-5 flex-1 bg-slate-900 text-emerald-300 overflow-auto">
+              <p class="text-[11px] font-sans text-slate-400 mb-3">
+                以下為本表單送出至後端 Webhook、n8n、GitHub Actions 或 Kiro CLI 包裝服務的即時 JSON Payload：
+              </p>
+              <pre id="jsonPreview" class="font-mono text-xs sm:text-[13px] leading-relaxed whitespace-pre-wrap break-words"></pre>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- Toast 提示容器 -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    // =========================================================================
+    // 資料定義與範例庫
+    // =========================================================================
+    const REQ_TYPES = [
+      { id: 'feature', label: '新功能開發', icon: '✨', desc: '新增模組或使用者流程' },
+      { id: 'bugfix', label: 'Bug 修復', icon: '🐛', desc: '排除異常或錯誤行為' },
+      { id: 'refactor', label: '效能/架構重構', icon: '⚡', desc: '優化結構與執行效率' },
+      { id: 'api', label: 'API 串接', icon: '🔌', desc: '整合外部或內部服務' }
+    ];
+
+    const SCOPE_OPTIONS = [
+      '前端 UI',
+      '後端 API',
+      '資料庫 Schema',
+      '權限與驗證',
+      '單元測試',
+      'CI/CD'
+    ];
+
+    const NFR_OPTIONS = [
+      { id: 'error_retry', label: '錯誤處理與重試' },
+      { id: 'rwd', label: '響應式設計 (RWD)' },
+      { id: 'empty_loading', label: '空狀態 / 載入狀態' },
+      { id: 'security', label: '安全性檢查 (XSS/SQLi)' },
+      { id: 'i18n_tz', label: '多語系 / 時區' },
+      { id: 'backward_compat', label: '維持向下相容' }
+    ];
+
+    const PRESETS = {
+      auth: {
+        type: 'feature',
+        title: '實作會員登入與角色權限控制 (RBAC)',
+        priority: 'P1',
+        module: 'src/auth/, src/middleware/rbac.ts',
+        scopes: ['前端 UI', '後端 API', '資料庫 Schema', '權限與驗證', '單元測試'],
+        nfrs: ['錯誤處理與重試', '安全性檢查 (XSS/SQLi)', '空狀態 / 載入狀態', '維持向下相容'],
+        background: '目前系統缺乏統一的登入狀態管理與後台角色區分，導致所有已登入使用者皆可呼叫敏感管理 API。需要導入 JWT + Refresh Token 並區分 Admin / Editor / Viewer 角色。',
+        criteria: [
+          '支援 Email 與密碼登入，成功後核發 Access Token (15m) 與 HttpOnly Refresh Token (7d)',
+          '未授權存取回傳 HTTP 401，權限不足回傳 HTTP 403 並於前端顯示友善提示',
+          '連續登入失敗 5 次時鎖定帳號 15 分鐘並記錄稽核日誌'
+        ]
+      },
+      export: {
+        type: 'feature',
+        title: '後台報表支援非同步匯出 CSV',
+        priority: 'P2',
+        module: 'src/features/reports/export/',
+        scopes: ['前端 UI', '後端 API', '單元測試'],
+        nfrs: ['錯誤處理與重試', '空狀態 / 載入狀態', '多語系 / 時區'],
+        background: '營運團隊需要定期將篩選後的訂單資料匯出成 Excel 可開啟的 CSV 檔案；目前單次匯出超過 5,000 筆會導致前端請求逾時。',
+        criteria: [
+          '使用者可依據日期區間與訂單狀態篩選後點擊「匯出 CSV」',
+          '匯出檔案需包含 UTF-8 BOM 以確保中文在 Excel 正常顯示，時間欄位統一使用使用者時區 (UTC+8)',
+          '匯出期間按鈕顯示 Loading 並禁止重複點擊，失敗時提供重試按鈕'
+        ]
+      },
+      bugfix: {
+        type: 'bugfix',
+        title: '修復付款回呼 API 偶發逾時與重複扣款問題',
+        priority: 'P0',
+        module: 'src/api/webhooks/payment.ts',
+        scopes: ['後端 API', '資料庫 Schema', '單元測試'],
+        nfrs: ['錯誤處理與重試', '安全性檢查 (XSS/SQLi)', '維持向下相容'],
+        background: '尖峰時段第三方金流 Webhook 回呼處理時間超過 10 秒，觸發對方自動重送，造成部分訂單狀態被重複寫入或鎖表。',
+        criteria: [
+          '導入 Idempotency Key (冪等鍵) 檢查，確保同一筆 transaction_id 只會處理一次',
+          '驗證 Webhook 簽章失敗時立即回傳 HTTP 401 並阻斷後續流程',
+          '將寄送通知信件等非核心操作改為非同步佇列處理，確保 Webhook 於 2 秒內回應 200 OK'
+        ]
+      }
+    };
+
+    // 應用程式狀態
+    const state = {
+      type: 'feature',
+      title: '',
+      priority: 'P1',
+      module: '',
+      scopes: new Set(['前端 UI', '後端 API']),
+      nfrs: new Set(['錯誤處理與重試', '空狀態 / 載入狀態']),
+      background: '',
+      criteria: [
+        '正常流程能順利完成且回傳預期狀態碼',
+        '輸入異常資料時顯示清楚的錯誤提示'
+      ],
+      tasksChecked: {},
+      generatedSpecMd: ''
+    };
+
+    // =========================================================================
+    // DOM 元素參考
+    // =========================================================================
+    const el = {
+      presetSelect: document.getElementById('presetSelect'),
+      resetBtn: document.getElementById('resetBtn'),
+      reqTypeGroup: document.getElementById('reqTypeGroup'),
+      reqTitle: document.getElementById('reqTitle'),
+      reqPriority: document.getElementById('reqPriority'),
+      reqModule: document.getElementById('reqModule'),
+      scopeGroup: document.getElementById('scopeGroup'),
+      scopeCount: document.getElementById('scopeCount'),
+      nfrGroup: document.getElementById('nfrGroup'),
+      nfrCount: document.getElementById('nfrCount'),
+      reqBackground: document.getElementById('reqBackground'),
+      criteriaList: document.getElementById('criteriaList'),
+      addCriteriaBtn: document.getElementById('addCriteriaBtn'),
+      generateSpecBtn: document.getElementById('generateSpecBtn'),
+      titleError: document.getElementById('titleError'),
+      bgError: document.getElementById('bgError'),
+      promptPreview: document.getElementById('promptPreview'),
+      jsonPreview: document.getElementById('jsonPreview'),
+      copyPromptBtn: document.getElementById('copyPromptBtn'),
+      downloadPromptBtn: document.getElementById('downloadPromptBtn'),
+      copySpecBtn: document.getElementById('copySpecBtn'),
+      downloadSpecBtn: document.getElementById('downloadSpecBtn'),
+      copyJsonBtn: document.getElementById('copyJsonBtn'),
+      specEmpty: document.getElementById('specEmpty'),
+      specLoading: document.getElementById('specLoading'),
+      specResult: document.getElementById('specResult'),
+      specContent: document.getElementById('specContent'),
+      loadingStepText: document.getElementById('loadingStepText'),
+      specReadyDot: document.getElementById('specReadyDot'),
+      toastContainer: document.getElementById('toastContainer')
+    };
+
+    // =========================================================================
+    // 工具函式 (Toast, Copy, Download, Escape HTML)
+    // =========================================================================
+    function showToast(message, type = 'success') {
+      const toast = document.createElement('div');
+      const colors = type === 'error'
+        ? 'bg-rose-600 text-white'
+        : type === 'info'
+          ? 'bg-slate-800 text-white'
+          : 'bg-emerald-600 text-white';
+
+      toast.className = `pointer-events-auto flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-medium shadow-lg animate-fade-in ${colors}`;
+      toast.innerHTML = `
+        <span>${type === 'error' ? '⚠️' : type === 'info' ? 'ℹ️' : '✅'}</span>
+        <span>${escapeHtml(message)}</span>
+      `;
+      el.toastContainer.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => toast.remove(), 250);
+      }, 2600);
+    }
+
+    function copyText(text, label = '內容') {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast(`已複製${label}至剪貼簿！`);
+      } catch (err) {
+        showToast('複製失敗，請手動選取複製', 'error');
+      } finally {
+        document.body.removeChild(textarea);
+      }
+    }
+
+    function downloadFile(content, filename) {
+      const blob = new Blob([content], { type: 'text/markdown;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`已下載 ${filename}`);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function getTypeLabel(id) {
+      return REQ_TYPES.find(t => t.id === id)?.label || id;
+    }
+
+    // =========================================================================
+    // 渲染表單元件
+    // =========================================================================
+    function renderReqTypes() {
+      el.reqTypeGroup.innerHTML = REQ_TYPES.map(item => {
+        const active = state.type === item.id;
+        return `
+          <button type="button" data-type="${item.id}"
+            class="req-type-card text-left p-3 rounded-xl border transition focus:outline-none focus:ring-2 focus:ring-kiro-500 ${
+              active
+                ? 'bg-kiro-50 border-kiro-500 ring-1 ring-kiro-500 shadow-sm'
+                : 'bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50'
+            }">
+            <div class="text-lg mb-1">${item.icon}</div>
+            <div class="text-xs font-bold ${active ? 'text-kiro-900' : 'text-slate-800'}">${item.label}</div>
+            <div class="text-[10px] leading-tight mt-0.5 ${active ? 'text-kiro-700' : 'text-slate-400'}">${item.desc}</div>
+          </button>
+        `;
+      }).join('');
+
+      el.reqTypeGroup.querySelectorAll('.req-type-card').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.type = btn.dataset.type;
+          renderReqTypes();
+          updatePreviews();
+        });
+      });
+    }
+
+    function renderScopes() {
+      el.scopeGroup.innerHTML = SCOPE_OPTIONS.map(scope => {
+        const active = state.scopes.has(scope);
+        return `
+          <button type="button" data-scope="${escapeHtml(scope)}"
+            class="scope-chip inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition ${
+              active
+                ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm shadow-indigo-200'
+                : 'bg-white text-slate-600 border-slate-200 hover:border-indigo-300 hover:text-indigo-700'
+            }">
+            <span>${active ? '✓' : '+'}</span>
+            ${escapeHtml(scope)}
+          </button>
+        `;
+      }).join('');
+      el.scopeCount.textContent = `已選 ${state.scopes.size} 項`;
+
+      el.scopeGroup.querySelectorAll('.scope-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const val = btn.dataset.scope;
+          if (state.scopes.has(val)) {
+            state.scopes.delete(val);
+          } else {
+            state.scopes.add(val);
+          }
+          renderScopes();
+          updatePreviews();
+        });
+      });
+    }
+
+    function renderNfrs() {
+      el.nfrGroup.innerHTML = NFR_OPTIONS.map(item => {
+        const active = state.nfrs.has(item.label);
+        return `
+          <label class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border cursor-pointer transition ${
+            active
+              ? 'bg-indigo-50/70 border-indigo-300 text-indigo-900'
+              : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+          }">
+            <span class="text-xs font-medium">${escapeHtml(item.label)}</span>
+            <input type="checkbox" data-nfr="${escapeHtml(item.label)}" ${active ? 'checked' : ''}
+              class="w-4 h-4 rounded text-kiro-600 border-slate-300 focus:ring-kiro-500 cursor-pointer" />
+          </label>
+        `;
+      }).join('');
+      el.nfrCount.textContent = `已選 ${state.nfrs.size} 項`;
+
+      el.nfrGroup.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+        cb.addEventListener('change', () => {
+          const val = cb.dataset.nfr;
+          if (cb.checked) state.nfrs.add(val);
+          else state.nfrs.delete(val);
+          renderNfrs();
+          updatePreviews();
+        });
+      });
+    }
+
+    function renderCriteria() {
+      el.criteriaList.innerHTML = state.criteria.map((text, idx) => `
+        <div class="flex items-center gap-2 group">
+          <span class="w-5 h-5 rounded-full bg-slate-100 text-slate-500 text-[10px] font-bold flex items-center justify-center shrink-0">
+            ${idx + 1}
+          </span>
+          <input type="text" data-idx="${idx}" value="${escapeHtml(text)}" placeholder="輸入可驗證的驗收條件..."
+            class="criteria-input flex-1 px-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-kiro-500 focus:bg-white transition" />
+          <button type="button" data-del="${idx}" title="移除條件"
+            class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition ${state.criteria.length <= 1 ? 'opacity-30 pointer-events-none' : ''}">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+            </svg>
+          </button>
+        </div>
+      `).join('');
+
+      el.criteriaList.querySelectorAll('.criteria-input').forEach(input => {
+        input.addEventListener('input', (e) => {
+          const i = Number(e.target.dataset.idx);
+          state.criteria[i] = e.target.value;
+          updatePreviews();
+        });
+      });
+
+      el.criteriaList.querySelectorAll('button[data-del]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const i = Number(btn.dataset.del);
+          state.criteria.splice(i, 1);
+          renderCriteria();
+          updatePreviews();
+        });
+      });
+    }
+
+    // =========================================================================
+    // 即時預覽 (Markdown Prompt 與 JSON Payload)
+    // =========================================================================
+    function buildPromptMarkdown() {
+      const title = state.title.trim() || '[尚未填寫需求標題]';
+      const modulePath = state.module.trim() || '由 Kiro 自動分析相關模組';
+      const scopes = Array.from(state.scopes);
+      const nfrs = Array.from(state.nfrs);
+      const background = state.background.trim() || '[尚未填寫背景與問題描述]';
+      const validCriteria = state.criteria.map(c => c.trim()).filter(Boolean);
+
+      return `請進入 **Spec Mode**，協助我規劃並產出以下需求的完整規格（\`requirements.md\`、\`design.md\`、\`tasks.md\`）：
+
+## 1. 基本資訊
+- **需求類型**：${getTypeLabel(state.type)}
+- **需求標題**：${title}
+- **優先級**：${state.priority}
+- **目標模組 / 檔案路徑**：\`${modulePath}\`
+
+## 2. 背景與目標
+${background}
+
+## 3. 技術範圍與平台
+${scopes.length ? scopes.map(s => `- ${s}`).join('\n') : '- 待評估'}
+
+## 4. 非功能性需求 (NFR)
+${nfrs.length ? nfrs.map(n => `- ${n}`).join('\n') : '- 依專案既有規範處理'}
+
+## 5. 驗收條件 (Acceptance Criteria)
+${validCriteria.length ? validCriteria.map((c, i) => `${i + 1}. ${c}`).join('\n') : '1. [待補充驗收條件]'}
+
+## 6. 交付要求
+- 請先列出影響範圍與實作計畫，確認無誤後再產出各階段可執行的 Task 清單。
+- 若有潛在的邊界案例或安全性風險，請一併標註於規格中。`;
+    }
+
+    function buildPayload() {
+      return {
+        source: 'kiro-spec-intake-web',
+        timestamp: new Date().toISOString(),
+        mode: 'spec',
+        requirement: {
+          type: state.type,
+          typeLabel: getTypeLabel(state.type),
+          title: state.title.trim(),
+          priority: state.priority,
+          targetModules: state.module.split(',').map(s => s.trim()).filter(Boolean),
+          background: state.background.trim(),
+          scopes: Array.from(state.scopes),
+          nonFunctionalRequirements: Array.from(state.nfrs),
+          acceptanceCriteria: state.criteria.map(c => c.trim()).filter(Boolean)
+        },
+        options: {
+          generateRequirementsMd: true,
+          generateDesignMd: true,
+          generateTasksMd: true,
+          language: 'zh-TW'
+        }
+      };
+    }
+
+    function updatePreviews() {
+      el.promptPreview.textContent = buildPromptMarkdown();
+      el.jsonPreview.textContent = JSON.stringify(buildPayload(), null, 2);
+    }
+
+    // =========================================================================
+    // Tab 切換邏輯
+    // =========================================================================
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const isTarget = btn.dataset.tab === tabName;
+        btn.classList.toggle('bg-white', isTarget);
+        btn.classList.toggle('text-kiro-700', isTarget);
+        btn.classList.toggle('border-slate-200', isTarget);
+        btn.classList.toggle('text-slate-500', !isTarget);
+        btn.classList.toggle('border-transparent', !isTarget);
+        btn.classList.toggle('hover:text-slate-800', !isTarget);
+      });
+
+      document.querySelectorAll('.tab-panel').forEach(panel => {
+        panel.classList.toggle('hidden', panel.id !== `panel-${tabName}`);
+      });
+    }
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    // =========================================================================
+    // 模擬 Kiro Spec 產出
+    // =========================================================================
+    function validateForm() {
+      let valid = true;
+      if (!state.title.trim()) {
+        el.titleError.classList.remove('hidden');
+        el.reqTitle.classList.add('border-rose-400', 'ring-1', 'ring-rose-200');
+        valid = false;
+      } else {
+        el.titleError.classList.add('hidden');
+        el.reqTitle.classList.remove('border-rose-400', 'ring-1', 'ring-rose-200');
+      }
+
+      if (!state.background.trim()) {
+        el.bgError.classList.remove('hidden');
+        el.reqBackground.classList.add('border-rose-400', 'ring-1', 'ring-rose-200');
+        valid = false;
+      } else {
+        el.bgError.classList.add('hidden');
+        el.reqBackground.classList.remove('border-rose-400', 'ring-1', 'ring-rose-200');
+      }
+      return valid;
+    }
+
+    function generateSpecOutput() {
+      const title = state.title.trim();
+      const modulePath = state.module.trim() || 'src/core/';
+      const scopes = Array.from(state.scopes);
+      const nfrs = Array.from(state.nfrs);
+      const criteria = state.criteria.map(c => c.trim()).filter(Boolean);
+      const typeLabel = getTypeLabel(state.type);
+
+      // 動態組裝任務清單
+      const tasks = [];
+      tasks.push({ id: 't1', phase: 'Phase 1', text: `盤點 \`${modulePath}\` 現有程式碼與相依模組，確認變更邊界` });
+      if (scopes.includes('資料庫 Schema')) {
+        tasks.push({ id: 't2', phase: 'Phase 2', text: '設計並撰寫資料庫 Migration Schema，確認索引與向下相容性' });
+      }
+      if (scopes.includes('後端 API') || scopes.includes('權限與驗證')) {
+        tasks.push({ id: 't3', phase: 'Phase 2', text: '實作後端 API 路由、輸入驗證與錯誤碼回應格式' });
+      }
+      if (scopes.includes('前端 UI')) {
+        tasks.push({ id: 't4', phase: 'Phase 3', text: '開發前端 UI 元件、表單互動、Loading 與空狀態呈現' });
+      }
+      if (scopes.includes('單元測試')) {
+        tasks.push({ id: 't5', phase: 'Phase 4', text: '撰寫核心邏輯單元測試與 API 整合測試，覆蓋驗收條件' });
+      }
+      if (scopes.includes('CI/CD')) {
+        tasks.push({ id: 't6', phase: 'Phase 4', text: '更新 CI/CD 檢查步驟與環境變數設定文件' });
+      }
+      tasks.push({ id: 't7', phase: 'Phase 5', text: '執行完整回歸驗證並整理變更說明 (PR Description)' });
+
+      // 儲存純文字 Markdown 供複製/下載
+      state.generatedSpecMd = `# ${title} - Kiro 規格文件
+
+> 需求類型：${typeLabel} | 優先級：${state.priority} | 目標路徑：\`${modulePath}\`
+
+## 1. 需求摘要與影響範圍
+${state.background}
+
+- **影響範圍**：${scopes.join('、') || '核心模組'}
+- **非功能性要求**：${nfrs.join('、') || '標準專案規範'}
+
+## 2. 功能規格 (requirements.md)
+### User Story
+身為系統使用者/維護者，我希望能完成「${title}」，以解決目前「${state.background.slice(0, 60)}${state.background.length > 60 ? '...' : ''}」的問題。
+
+### Acceptance Criteria
+${criteria.map((c, i) => `- [ ] AC-${i + 1}: ${c}`).join('\n')}
+
+## 3. 技術設計要點 (design.md)
+- 遵循單一職責原則，優先在 \`${modulePath}\` 進行模組化封裝。
+- API 與前端狀態應統一錯誤回應結構（含 \`code\`、\`message\`、\`requestId\`）。
+- 針對非功能需求落實：${nfrs.join('、') || '基礎錯誤處理'}。
+
+## 4. 可執行任務清單 (tasks.md)
+${tasks.map((t, i) => `- [ ] ${i + 1}. [${t.phase}] ${t.text}`).join('\n')}
+
+## 5. 建議補充的邊界案例檢查
+- 空資料、超長字串或重複快速提交時的防呆機制
+- 網路不穩或依賴服務逾時時的降級/重試行為
+- 未登入或權限變更後的即時阻擋與提示
+`;
+
+      // 渲染互動式卡片 UI
+      el.specContent.innerHTML = `
+        <!-- 1. 摘要卡片 -->
+        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-indigo-700">1. 需求摘要與影響範圍</h4>
+            <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-indigo-100 text-indigo-700">${escapeHtml(state.priority)}</span>
+          </div>
+          <p class="text-sm font-semibold text-slate-900 mb-1">${escapeHtml(title)}</p>
+          <p class="text-xs text-slate-600 leading-relaxed mb-3">${escapeHtml(state.background)}</p>
+          <div class="flex flex-wrap gap-1.5">
+            ${scopes.map(s => `<span class="px-2 py-0.5 text-[11px] font-medium bg-white border border-slate-200 text-slate-700 rounded-md">${escapeHtml(s)}</span>`).join('')}
+          </div>
+        </div>
+
+        <!-- 2. requirements.md -->
+        <div class="p-4 rounded-xl bg-white border border-slate-200">
+          <div class="flex items-center gap-2 mb-2.5">
+            <span class="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-violet-100 text-violet-700">requirements.md</span>
+            <h4 class="text-xs font-bold text-slate-800">2. 功能規格</h4>
+          </div>
+          <div class="p-3 rounded-lg bg-slate-50 text-xs text-slate-700 mb-3 border border-slate-100">
+            <strong class="text-slate-900">User Story：</strong>
+            身為系統使用者或開發者，我希望能完成「${escapeHtml(title)}」，以達成業務目標並符合以下驗收條件。
+          </div>
+          <ul class="space-y-1.5">
+            ${criteria.map((c, i) => `
+              <li class="flex items-start gap-2 text-xs text-slate-700">
+                <span class="font-mono text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded shrink-0 mt-0.5">AC-${i + 1}</span>
+                <span class="leading-relaxed">${escapeHtml(c)}</span>
+              </li>
+            `).join('')}
+          </ul>
+        </div>
+
+        <!-- 3. design.md -->
+        <div class="p-4 rounded-xl bg-white border border-slate-200">
+          <div class="flex items-center gap-2 mb-2.5">
+            <span class="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-sky-100 text-sky-700">design.md</span>
+            <h4 class="text-xs font-bold text-slate-800">3. 技術設計要點</h4>
+          </div>
+          <ul class="space-y-1.5 text-xs text-slate-700 list-disc pl-4">
+            <li>目標修改路徑集中於 <code class="font-mono bg-slate-100 px-1 py-0.5 rounded text-slate-800">${escapeHtml(modulePath)}</code>，降低跨模組耦合。</li>
+            <li>明確定義資料結構與 API 錯誤回應格式，方便前後端獨立測試。</li>
+            <li>非功能性設計重點：${nfrs.length ? escapeHtml(nfrs.join('、')) : '依專案既有規範實作'}。</li>
+          </ul>
+        </div>
+
+        <!-- 4. tasks.md (可勾選互動) -->
+        <div class="p-4 rounded-xl bg-white border border-slate-200">
+          <div class="flex items-center justify-between gap-2 mb-2.5">
+            <div class="flex items-center gap-2">
+              <span class="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800">tasks.md</span>
+              <h4 class="text-xs font-bold text-slate-800">4. 可執行任務清單</h4>
+            </div>
+            <span id="taskProgressLabel" class="text-[11px] font-medium text-slate-500">0 / ${tasks.length} 完成</span>
+          </div>
+          <div class="space-y-2" id="specTasksContainer">
+            ${tasks.map(t => `
+              <label class="flex items-start gap-2.5 p-2.5 rounded-lg border border-slate-100 hover:bg-slate-50 cursor-pointer transition">
+                <input type="checkbox" data-task-id="${t.id}" class="mt-0.5 w-4 h-4 rounded text-emerald-600 border-slate-300 focus:ring-emerald-500 cursor-pointer" />
+                <div class="text-xs leading-relaxed text-slate-700 task-text">
+                  <span class="inline-block font-mono text-[10px] font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded mr-1">${t.phase}</span>
+                  ${escapeHtml(t.text)}
+                </div>
+              </label>
+            `).join('')}
+          </div>
+        </div>
+
+        <!-- 5. 邊界案例檢查 -->
+        <div class="p-4 rounded-xl bg-amber-50/60 border border-amber-200/80">
+          <h4 class="text-xs font-bold text-amber-900 mb-2">5. 建議補充的邊界案例檢查</h4>
+          <ul class="space-y-1 text-xs text-amber-800 list-disc pl-4">
+            <li>空值、超長輸入字串或重複連續點擊的防呆處理</li>
+            <li>依賴 API 逾時或失敗時的錯誤提示與重試機制</li>
+            <li>權限變更或登入逾期後的即時攔截與導向</li>
+          </ul>
+        </div>
+      `;
+
+      // 綁定 Task 勾選進度更新
+      const updateTaskProgress = () => {
+        const boxes = el.specContent.querySelectorAll('#specTasksContainer input[type="checkbox"]');
+        let done = 0;
+        boxes.forEach(cb => {
+          const textEl = cb.parentElement.querySelector('.task-text');
+          if (cb.checked) {
+            done++;
+            textEl.classList.add('line-through', 'text-slate-400');
+          } else {
+            textEl.classList.remove('line-through', 'text-slate-400');
+          }
+        });
+        const label = document.getElementById('taskProgressLabel');
+        if (label) label.textContent = `${done} / ${boxes.length} 完成`;
+      };
+
+      el.specContent.querySelectorAll('#specTasksContainer input[type="checkbox"]').forEach(cb => {
+        cb.addEventListener('change', updateTaskProgress);
+      });
+    }
+
+    // =========================================================================
+    // 事件綁定
+    // =========================================================================
+    el.reqTitle.addEventListener('input', (e) => {
+      state.title = e.target.value;
+      if (state.title.trim()) {
+        el.titleError.classList.add('hidden');
+        el.reqTitle.classList.remove('border-rose-400', 'ring-1', 'ring-rose-200');
+      }
+      updatePreviews();
+    });
+
+    el.reqPriority.addEventListener('change', (e) => {
+      state.priority = e.target.value;
+      updatePreviews();
+    });
+
+    el.reqModule.addEventListener('input', (e) => {
+      state.module = e.target.value;
+      updatePreviews();
+    });
+
+    el.reqBackground.addEventListener('input', (e) => {
+      state.background = e.target.value;
+      if (state.background.trim()) {
+        el.bgError.classList.add('hidden');
+        el.reqBackground.classList.remove('border-rose-400', 'ring-1', 'ring-rose-200');
+      }
+      updatePreviews();
+    });
+
+    el.addCriteriaBtn.addEventListener('click', () => {
+      state.criteria.push('');
+      renderCriteria();
+      const inputs = el.criteriaList.querySelectorAll('.criteria-input');
+      if (inputs.length) inputs[inputs.length - 1].focus();
+      updatePreviews();
+    });
+
+    el.generateSpecBtn.addEventListener('click', () => {
+      if (!validateForm()) {
+        showToast('請先填寫必填欄位（需求標題與背景描述）', 'error');
+        return;
+      }
+
+      switchTab('spec');
+      el.specEmpty.classList.add('hidden');
+      el.specResult.classList.add('hidden');
+      el.specLoading.classList.remove('hidden');
+
+      const steps = [
+        '正在解析需求邊界與影響範圍...',
+        '正在生成 requirements.md 與 User Story...',
+        '正在拆解 tasks.md 實作階段與邊界案例...'
+      ];
+      let stepIdx = 0;
+      el.loadingStepText.textContent = steps[0];
+
+      const interval = setInterval(() => {
+        stepIdx++;
+        if (stepIdx < steps.length) {
+          el.loadingStepText.textContent = steps[stepIdx];
+        }
+      }, 350);
+
+      setTimeout(() => {
+        clearInterval(interval);
+        generateSpecOutput();
+        el.specLoading.classList.add('hidden');
+        el.specResult.classList.remove('hidden');
+        el.specReadyDot.classList.remove('hidden');
+        showToast('Kiro 規格文件已成功產出！');
+      }, 1150);
+    });
+
+    // 載入範例需求
+    el.presetSelect.addEventListener('change', (e) => {
+      const key = e.target.value;
+      if (!key || !PRESETS[key]) return;
+      const p = PRESETS[key];
+      state.type = p.type;
+      state.title = p.title;
+      state.priority = p.priority;
+      state.module = p.module;
+      state.scopes = new Set(p.scopes);
+      state.nfrs = new Set(p.nfrs);
+      state.background = p.background;
+      state.criteria = [...p.criteria];
+
+      syncInputsFromState();
+      renderReqTypes();
+      renderScopes();
+      renderNfrs();
+      renderCriteria();
+      updatePreviews();
+      validateForm();
+      showToast(`已載入範例：${p.title}`, 'info');
+    });
+
+    // 重設表單
+    el.resetBtn.addEventListener('click', () => {
+      state.type = 'feature';
+      state.title = '';
+      state.priority = 'P1';
+      state.module = '';
+      state.scopes = new Set(['前端 UI', '後端 API']);
+      state.nfrs = new Set(['錯誤處理與重試', '空狀態 / 載入狀態']);
+      state.background = '';
+      state.criteria = ['正常流程能順利完成且回傳預期狀態碼', '輸入異常資料時顯示清楚的錯誤提示'];
+      state.generatedSpecMd = '';
+      el.presetSelect.value = '';
+      el.specResult.classList.add('hidden');
+      el.specLoading.classList.add('hidden');
+      el.specEmpty.classList.remove('hidden');
+      el.specReadyDot.classList.add('hidden');
+      el.titleError.classList.add('hidden');
+      el.bgError.classList.add('hidden');
+      el.reqTitle.classList.remove('border-rose-400', 'ring-1', 'ring-rose-200');
+      el.reqBackground.classList.remove('border-rose-400', 'ring-1', 'ring-rose-200');
+
+      syncInputsFromState();
+      renderReqTypes();
+      renderScopes();
+      renderNfrs();
+      renderCriteria();
+      updatePreviews();
+      switchTab('prompt');
+      showToast('表單已重設', 'info');
+    });
+
+    // 複製與下載按鈕
+    el.copyPromptBtn.addEventListener('click', () => copyText(buildPromptMarkdown(), 'Prompt'));
+    el.downloadPromptBtn.addEventListener('click', () => {
+      const slug = (state.title.trim() || 'kiro-prompt').replace(/[^\w\u4e00-\u9fa5-]+/g, '-').slice(0, 40);
+      downloadFile(buildPromptMarkdown(), `${slug}-prompt.md`);
+    });
+    el.copySpecBtn.addEventListener('click', () => copyText(state.generatedSpecMd, '完整規格'));
+    el.downloadSpecBtn.addEventListener('click', () => {
+      const slug = (state.title.trim() || 'kiro-spec').replace(/[^\w\u4e00-\u9fa5-]+/g, '-').slice(0, 40);
+      downloadFile(state.generatedSpecMd, `${slug}-spec.md`);
+    });
+    el.copyJsonBtn.addEventListener('click', () => copyText(JSON.stringify(buildPayload(), null, 2), 'JSON Payload'));
+
+    function syncInputsFromState() {
+      el.reqTitle.value = state.title;
+      el.reqPriority.value = state.priority;
+      el.reqModule.value = state.module;
+      el.reqBackground.value = state.background;
+    }
+
+    // 初始化
+    function init() {
+      syncInputsFromState();
+      renderReqTypes();
+      renderScopes();
+      renderNfrs();
+      renderCriteria();
+      updatePreviews();
+      switchTab('prompt');
+    }
+
+    init();
+  </script>
+</body>
+</html>
