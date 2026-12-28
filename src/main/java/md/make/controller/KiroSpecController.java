@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
-import md.make.dto.KiroRequest;
+import md.make.dto.KiroSpecRequestDto;
 import md.make.service.KiroSpecService;
 import md.make.utility.GeneralUtility;
 
@@ -29,7 +29,7 @@ public class KiroSpecController {
     }
 
     @PostMapping("/submit")
-    public ResponseEntity<Map<String, String>> submitKiroSpec(@RequestBody KiroRequest request) {
+    public ResponseEntity<Map<String, String>> submitKiroSpec(@RequestBody KiroSpecRequestDto request) {
         validateRequest(request);
 
         Path requirementsFile;
@@ -48,7 +48,7 @@ public class KiroSpecController {
         ));
     }
 
-    private void validateRequest(KiroRequest request) {
+    private void validateRequest(KiroSpecRequestDto request) {
         if (request == null
                 || GeneralUtility.isNullOrBlank(request.featureSlug())
                 || GeneralUtility.isNullOrBlank(request.title())

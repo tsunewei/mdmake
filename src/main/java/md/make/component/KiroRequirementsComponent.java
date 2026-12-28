@@ -8,14 +8,14 @@ import java.nio.file.Path;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-import md.make.service.KiroRequirementsStore;
+import md.make.service.KiroRequirementsStoreService;
 
 @Component
-public class KiroRequirementsWriter implements KiroRequirementsStore {
+public class KiroRequirementsComponent implements KiroRequirementsStoreService {
 
     private final Path workspaceRoot;
 
-    public KiroRequirementsWriter(@Value("${mdmake.workspace-root:${user.dir}}") String workspaceRoot) {
+    public KiroRequirementsComponent(@Value("${mdmake.workspace-root:${user.dir}}") String workspaceRoot) {
         this.workspaceRoot = Path.of(workspaceRoot).toAbsolutePath().normalize();
     }
 

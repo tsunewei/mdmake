@@ -10,11 +10,18 @@
 - **Utility**：只放置跨功能共用、無狀態且可重用的輔助功能，不放置特定業務流程或交易邏輯。
 
 ## 命名規則
-- Java 類別、介面、record 與 enum 使用 PascalCase；名稱應以功能或領域名稱加上職責類型後綴，概略說明其用途，例如 `ApiCallController`、`KiroSpecService`、`KiroRequirementsWriter`。
+- Java 類別、介面、record 與 enum 使用 PascalCase；名稱應以功能或領域名稱加上職責類型後綴，概略說明其用途，例如 `ApiCallController`、`KiroSpecService`、`KiroRequirementsComponent`。
+- Controller 類別使用「功能＋Controller」，例如 `KiroSpecController`；檔名與 public 類別名稱一致。
+- Component 類別使用「功能＋Component」，例如 `KiroRequirementsComponent`；若實作特定介面，也可依功能使用更精確的職責後綴，但仍不得只使用無意義名稱。
+- Service 類別使用「功能＋Service」，例如 `KiroSpecService`；檔名與 public 類別名稱一致。
+- DTO 類別或 record 名稱統一以 `Dto` 結尾；若需要區分請求與回應，使用「功能＋Request/Response＋Dto」，例如 `KiroSpecRequestDto`、`KiroSpecResponseDto`；若不需區分方向，使用「功能＋Dto」，例如 `KiroSpecDto`。
 - Java 檔名必須與其中的 public 類別、介面、record 或 enum 名稱一致，例如 `ApiCallController.java`。
 - 方法／函式名稱使用 lowerCamelCase，並以清楚的動作或意圖命名，例如 `submitKiroSpec()`、`writeRequirements()`；不得使用 `dunction` 等錯誤拼字或含糊名稱。
 - 欄位、區域變數與參數使用 lowerCamelCase，名稱需表達其用途。
 - 測試方法名稱應說明被測行為與預期結果，避免使用 `test1()` 等無法辨識意圖的名稱。
+- Java 介面使用「功能＋介面職責後綴」，例如 `KiroRequirementsStoreService`、`ApiCallGateway`、`UserAuthenticationProvider`；介面名稱需概略表達功能與抽象職責，不得只使用泛用或無意義名稱。
+- 功能型 Service 抽象介面使用「功能＋StoreService」，例如 `KiroRequirementsStoreService`；這類介面定義可替換的外部 I/O 或儲存行為，供對應 Service 依賴反轉使用。
+- Repository 類型介面使用「功能＋Repository」，Gateway 類型介面使用「功能＋Gateway」。
 
 ## SOLID 設計原則
 所有新增或修改的應用程式元件（Controller、Service、Component 與 Utility）都必須遵循 SOLID；實作前應檢查設計，測試時應涵蓋其公開行為：
@@ -42,6 +49,11 @@
 - Utility 唯讀規則優先於一般 `src/main/**` 允許清單；允許新增符合前述條件的新 Utility 檔案，但不允許變更既有 Utility 檔案。
 - 若需求必須變更允許路徑以外的檔案，應停止變更並先取得明確授權。
 - 不得以重新命名、符號連結或其他方式繞過路徑限制。
+
+## 文件優先順序與衝突處理
+- `md/rules/rules.md` 是開發規則的最高優先來源。
+- 當 `md/specs/KiroSpec.md`、其他規格文件或程式註解與本規則衝突時，以 `md/rules/rules.md` 為準。
+- 發現規則衝突時不得自行選擇較寬鬆的規則；應停止變更、記錄衝突內容並取得明確授權。
 
 ## 規則文件
 `md/rules/rules.md` 與 `md/specs/KiroSpec.md` 是規格及規則文件，不屬於 Kiro 產生的應用程式原始碼變更。

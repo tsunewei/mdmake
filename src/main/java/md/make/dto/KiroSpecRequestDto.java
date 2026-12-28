@@ -2,7 +2,7 @@ package md.make.dto;
 
 import java.util.List;
 
-public record KiroRequest(
+public record KiroSpecRequestDto(
     String featureSlug,
     String title,
     String description,

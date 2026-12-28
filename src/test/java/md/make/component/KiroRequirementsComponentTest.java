@@ -10,17 +10,17 @@ import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-class KiroRequirementsWriterTest {
+class KiroRequirementsComponentTest {
 
     @TempDir
     Path workspaceRoot;
 
     @Test
     void writesUtf8RequirementsUnderSpecDirectory() throws IOException {
-        KiroRequirementsWriter writer = new KiroRequirementsWriter(workspaceRoot.toString());
+        KiroRequirementsComponent component = new KiroRequirementsComponent(workspaceRoot.toString());
         String markdown = "# 需求\n\n## 驗收條件\n- [ ] 中文內容\n";
 
-        Path file = writer.write("api", markdown);
+        Path file = component.write("api", markdown);
 
         assertEquals(workspaceRoot.resolve(".kiro/specs/api/requirements.md"), file);
         assertEquals(markdown, Files.readString(file));
@@ -28,8 +28,8 @@ class KiroRequirementsWriterTest {
 
     @Test
     void rejectsSlugThatEscapesSpecsDirectory() {
-        KiroRequirementsWriter writer = new KiroRequirementsWriter(workspaceRoot.toString());
+        KiroRequirementsComponent component = new KiroRequirementsComponent(workspaceRoot.toString());
 
-        assertThrows(IllegalArgumentException.class, () -> writer.write("../outside", "content"));
+        assertThrows(IllegalArgumentException.class, () -> component.write("../outside", "content"));
     }
 }

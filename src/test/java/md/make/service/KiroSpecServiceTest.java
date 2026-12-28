@@ -9,15 +9,15 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-import md.make.dto.KiroRequest;
+import md.make.dto.KiroSpecRequestDto;
 
 class KiroSpecServiceTest {
 
     @Test
     void normalizesSlugAndBuildsRequirementsMarkdown() throws Exception {
-        CapturingRequirementsStore store = new CapturingRequirementsStore();
-        KiroSpecService service = new KiroSpecService(store);
-        KiroRequest request = new KiroRequest(
+        CapturingRequirementsStoreService storeService = new CapturingRequirementsStoreService();
+        KiroSpecService service = new KiroSpecService(storeService);
+        KiroSpecRequestDto request = new KiroSpecRequestDto(
             "api feature!",
             "示例需求",
             "這是需求說明",
@@ -27,22 +27,22 @@ class KiroSpecServiceTest {
         Path file = service.createRequirements(request);
 
         assertEquals(Path.of("/specs/api-feature/requirements.md"), file);
-        assertEquals("api-feature", store.featureSlug);
-        assertTrue(store.markdown.contains("# 示例需求"));
-        assertTrue(store.markdown.contains("這是需求說明"));
-        assertTrue(store.markdown.contains("- [ ] 成功儲存"));
-        assertTrue(store.markdown.contains("- [ ] 回傳建立結果"));
+        assertEquals("api-feature", storeService.featureSlug);
+        assertTrue(storeService.markdown.contains("# 示例需求"));
+        assertTrue(storeService.markdown.contains("這是需求說明"));
+        assertTrue(storeService.markdown.contains("- [ ] 成功儲存"));
+        assertTrue(storeService.markdown.contains("- [ ] 回傳建立結果"));
     }
 
     @Test
     void rejectsSlugThatNormalizesToEmpty() {
-        KiroSpecService service = new KiroSpecService(new CapturingRequirementsStore());
-        KiroRequest request = new KiroRequest("!!!", "標題", "說明", List.of("條件"));
+        KiroSpecService service = new KiroSpecService(new CapturingRequirementsStoreService());
+        KiroSpecRequestDto request = new KiroSpecRequestDto("!!!", "標題", "說明", List.of("條件"));
 
         assertThrows(IllegalArgumentException.class, () -> service.createRequirements(request));
     }
 
-    private static class CapturingRequirementsStore implements KiroRequirementsStore {
+    private static class CapturingRequirementsStoreService implements KiroRequirementsStoreService {
         private String featureSlug;
         private String markdown;
 

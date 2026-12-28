@@ -3,6 +3,10 @@ schema_version: "1.1"
 development_rules:
   rules_file: md/rules/rules.md
   rules_are_mandatory: true
+  conflict_precedence: md/rules/rules.md
+  conflict_handling:
+    - 當本規格與 md/rules/rules.md 或其他規則衝突時，以 md/rules/rules.md 為準。
+    - 不得自行套用較寬鬆的規則；發現衝突時停止變更並取得明確授權。
   rule_scope:
     - MVC 分層與職責
     - SOLID 設計原則
@@ -37,12 +41,12 @@ architecture:
     md.make.controller:
       - KiroSpecController.java
     md.make.dto:
-      - KiroRequest.java
+      - KiroSpecRequestDto.java
     md.make.service:
       - KiroSpecService.java
-      - KiroRequirementsStore.java
+      - KiroRequirementsStoreService.java
     md.make.component:
-      - KiroRequirementsWriter.java
+      - KiroRequirementsComponent.java
     md.make.utility:
       - GeneralUtility.java
 
@@ -65,7 +69,7 @@ api:
       controller_method: submitKiroSpec
       request:
         content_type: application/json
-        dto: md.make.dto.KiroRequest
+        dto: md.make.dto.KiroSpecRequestDto
         fields:
           featureSlug:
             type: String
@@ -151,7 +155,7 @@ testing:
   existing_coverage:
     - Spring Boot application context 載入測試
     - KiroSpecService slug 正規化與 Markdown 組裝測試
-    - KiroRequirementsWriter UTF-8 寫檔與路徑穿越測試
+    - KiroRequirementsComponent UTF-8 寫檔與路徑穿越測試
     - GeneralUtility null、空白字串與集合檢核測試
   missing_coverage:
     - KiroSpecController POST endpoint 與 HTTP 201/400/500 測試

@@ -6,20 +6,20 @@ import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 
-import md.make.dto.KiroRequest;
+import md.make.dto.KiroSpecRequestDto;
 
 @Service
 public class KiroSpecService {
 
-    private final KiroRequirementsStore requirementsWriter;
+    private final KiroRequirementsStoreService requirementsStoreService;
 
-    public KiroSpecService(KiroRequirementsStore requirementsWriter) {
-        this.requirementsWriter = requirementsWriter;
+    public KiroSpecService(KiroRequirementsStoreService requirementsStoreService) {
+        this.requirementsStoreService = requirementsStoreService;
     }
 
-    public Path createRequirements(KiroRequest request) throws IOException {
+    public Path createRequirements(KiroSpecRequestDto request) throws IOException {
         String featureSlug = normalizeSlug(request.featureSlug());
-        return requirementsWriter.write(featureSlug, toMarkdown(request));
+        return requirementsStoreService.write(featureSlug, toMarkdown(request));
     }
 
     private String normalizeSlug(String featureSlug) {
@@ -32,7 +32,7 @@ public class KiroSpecService {
         return slug;
     }
 
-    private String toMarkdown(KiroRequest request) {
+    private String toMarkdown(KiroSpecRequestDto request) {
         String criteria = request.acceptanceCriteria().stream()
             .map(c -> "- [ ] " + c)
             .collect(Collectors.joining("\n"));
