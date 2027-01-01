@@ -107,6 +107,20 @@ api:
           - featureSlug 正規化後無效或超過 100 字元
         500:
           - 建立目錄或寫入 requirements.md 發生 I/O 錯誤
+      frontend_payload_mapping:
+        featureSlug: 固定傳送 api，並非由表單欄位輸入。
+        title: 需求標題去除前後空白後傳送。
+        description:
+          source: buildDescription 將下列表單資訊合併為單一字串。
+          included_fields:
+            - 需求類型
+            - 優先級
+            - 目標模組或檔案路徑
+            - 背景與要解決的問題
+            - 技術範圍與平台
+            - 非功能性需求
+            - 驗收條件
+        acceptanceCriteria: 去除前後空白並排除空白項目後傳送；若全部空白，會送出空集合並由後端回傳 400。
 
 utility:
   specification: md/specs/GeneralUtility.md
@@ -129,13 +143,120 @@ static_resources:
   - file: src/main/resources/static/kiro.html
     access_path: /kiro.html
     purpose:
-      - 編輯需求標題、背景、技術範圍、非功能需求與驗收條件
-      - 顯示 Kiro Prompt 與 JSON Payload 預覽
-      - 以 POST /api/kiro/submit 送出需求
-      - 顯示後端儲存路徑及本地規格草稿
+      - 提供 Kiro Spec Intake 需求工作台，透過 Vanilla JavaScript 管理表單狀態並即時更新預覽。
+      - 編輯需求資料並以 POST /api/kiro/submit 儲存 requirements.md。
+      - 預覽可複製或下載的 Kiro Prompt、API JSON Payload 與本地規格草稿。
+    form:
+      fields:
+        requirement_type:
+          required: true
+          selection: 單選卡片
+          options:
+            feature: 新功能開發
+            bugfix: Bug 修復
+            refactor: 效能/架構重構
+            api: API 串接
+          default: feature
+        title:
+          required: true
+          type: text
+        priority:
+          required: false
+          options:
+            P0: 緊急阻塞
+            P1: 重要高優先
+            P2: 一般排程
+          default: P1
+        module_path:
+          required: false
+          type: comma_separated_text
+          usage: 描述目標模組或檔案路徑；未填時預覽會使用預設提示文字。
+        scopes:
+          required: false
+          selection: 多選 chips
+          options:
+            - 前端 UI
+            - 後端 API
+            - 資料庫 Schema
+            - 權限與驗證
+            - 單元測試
+            - CI/CD
+          default:
+            - 前端 UI
+            - 後端 API
+        nfrs:
+          required: false
+          selection: 多選核取方塊
+          options:
+            - 錯誤處理與重試
+            - 響應式設計 (RWD)
+            - 空狀態 / 載入狀態
+            - 安全性檢查 (XSS/SQLi)
+            - 多語系 / 時區
+            - 維持向下相容
+          default:
+            - 錯誤處理與重試
+            - 空狀態 / 載入狀態
+        background:
+          required: true
+          type: textarea
+        acceptance_criteria:
+          required_by_ui: false
+          type: editable_dynamic_list
+          initial_item_count: 2
+          behavior:
+            - 可新增與移除條件；至少保留一列輸入欄位。
+            - 空白條件不會放入 Prompt 或 API payload。
+      presets:
+        auth: 會員登入與角色權限控制範例，包含 JWT/Refresh Token 與角色權限需求。
+        export: 後台報表非同步匯出 CSV 範例，包含 Excel 中文編碼及匯出狀態需求。
+        bugfix: 付款回呼逾時與重複扣款修復範例，包含冪等、簽章驗證與非同步通知需求。
+      validation:
+        client_required_fields:
+          - title 不可為空白。
+          - background 不可為空白。
+        behavior:
+          - 欄位輸入時即更新 Prompt 與 JSON 預覽。
+          - 驗證失敗時顯示欄位錯誤提示，不送出請求。
+          - 送出期間停用送出按鈕並顯示載入狀態；API 失敗時顯示錯誤 Toast。
+          - 重設會還原初始欄位值、預設選項、兩筆預設驗收條件及 Prompt 分頁。
+    previews:
+      tabs:
+        prompt:
+          content: 組裝供 Kiro Spec Mode 使用的 Markdown Prompt，包含基本資訊、背景、範圍、NFR、驗收條件與交付要求。
+          actions:
+            - 複製 Prompt
+            - 依需求標題下載 Markdown
+        spec:
+          content: 顯示後端 requirements.md 儲存結果及瀏覽器端產生的規格草稿。
+          local_draft_sections:
+            - 需求摘要與影響範圍
+            - User Story 與 Acceptance Criteria
+            - design.md 技術設計要點
+            - tasks.md 可勾選任務清單與完成進度
+            - 建議補充的邊界案例
+          task_generation:
+            - 預設包含盤點模組及回歸驗證任務。
+            - 資料庫 Schema 範圍會加入 Migration 任務。
+            - 後端 API 或權限範圍會加入 API 實作任務。
+            - 前端 UI 範圍會加入 UI 任務。
+            - 單元測試範圍會加入測試任務。
+            - CI/CD 範圍會加入 CI/CD 任務。
+          actions:
+            - 複製規格草稿
+            - 下載規格草稿 Markdown
+        api:
+          content: 顯示目前表單對應的 JSON request payload。
+          actions:
+            - 複製 JSON Payload
+      persistence_boundary:
+        backend_generated: 只有 requirements.md 會寫入設定的 workspace root。
+        browser_only: design.md、tasks.md 與完整規格草稿由前端組裝，不會寫入後端檔案。
     notes:
-      - featureSlug 目前固定為 api
-      - 前端產生的 design.md 與 tasks.md 草稿不是後端檔案產出
+      - featureSlug 目前固定為 api；表單中的需求類型不會改變輸出目錄。
+      - Request DTO 僅包含 featureSlug、title、description 與 acceptanceCriteria；其他欄位會合併至 description。
+      - 前端驗證標題與背景；後端另驗證 slug、標題、description 及驗收條件。
+      - 前端草稿僅在 API 成功後顯示，且不是後端產生或儲存的 design.md/tasks.md。
 
 file_output:
   generated_file: requirements.md
