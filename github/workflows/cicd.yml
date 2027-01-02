@@ -1,0 +1,56 @@
+name: Java CI/CD
+
+on:
+  push:
+    branches: [ "master" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          # 如果 mdmake 仍走 Maven 且有 pom.xml，可保留；若非 Maven 可移除
+          cache: 'maven'
+
+      - name: Build and verify with mdmake
+        run: |
+          chmod +x ./mdmake
+          ./mdmake
+
+      - name: Upload built artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: micicd-artifact
+          path: |
+            target/*.jar
+            dist/**
+            build/libs/*.jar
+          if-no-files-found: error
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/master' && github.event_name == 'push'
+    environment: deploy
+    permissions:
+      contents: write
+    steps:
+      - name: Download built artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: micicd-artifact
+          path: ./artifact
+
+      - name: Publish artifact to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.1.${{ github.run_number }}
+          files: ./artifact/**/*
